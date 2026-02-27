@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viva France - WWI Supply Line Strategy Game</title>
+<style>
+/* ===== RESET & BASE ===== */
+*{margin:0;padding:0;box-sizing:border-box;}
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Source+Sans+3:wght@300;400;600;700&display=swap');
+
+:root{
+  --gold:#d4a54a;--dark-gold:#b8892e;--cream:#f5f0e1;--dark:#1a1a2e;
+  --red:#c0392b;--blue:#2e4057;--green:#27ae60;--steel:#3d5a80;
+  --track-wood:#8b6914;--track-iron:#5c636a;
+  --french-blue:#002395;--french-red:#ED2939;--french-white:#fff;
+  --german-gray:#3a3a3a;--german-red:#cc0000;
+}
+
+body{
+  font-family:'Source Sans 3',sans-serif;
+  background:#0d0d1a;color:#eee;
+  overflow-x:hidden;min-height:100vh;
+}
+
+/* ===== LOGIN SCREEN ===== */
+#login-screen{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;
+  background:linear-gradient(180deg,#0d0d1a 0%,#1a1a2e 50%,#2a1a1a 100%);
+  position:relative;
+}
+#login-screen::before{
+  content:'';position:absolute;top:0;left:0;right:0;bottom:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 30 L30 0 L60 30 L30 60Z' fill='none' stroke='%23d4a54a10' stroke-width='0.5'/%3E%3C/svg%3E") repeat;
+  opacity:0.3;
+}
+.login-container{
+  position:relative;z-index:1;text-align:center;
+  background:rgba(26,26,46,0.9);border:2px solid var(--gold);
+  border-radius:12px;padding:50px 40px;max-width:440px;width:90%;
+  box-shadow:0 0 60px rgba(212,165,74,0.15);
+}
+.login-title{
+  font-family:'Playfair Display',serif;font-size:3rem;font-weight:900;
+  color:var(--gold);margin-bottom:5px;letter-spacing:2px;
+  text-shadow:0 0 30px rgba(212,165,74,0.3);
+}
+.login-subtitle{
+  font-size:1rem;color:#aaa;margin-bottom:8px;font-style:italic;
+}
+.login-year{
+  font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--dark-gold);
+  margin-bottom:30px;letter-spacing:4px;
+}
+.flag-bar{
+  display:flex;height:6px;margin-bottom:30px;border-radius:3px;overflow:hidden;
+}
+.flag-bar div{flex:1;}
+.flag-blue{background:var(--french-blue);}
+.flag-white{background:var(--french-white);}
+.flag-red{background:var(--french-red);}
+
+.input-group{margin-bottom:20px;text-align:left;}
+.input-group label{
+  display:block;font-size:0.85rem;color:var(--gold);
+  margin-bottom:6px;letter-spacing:1px;text-transform:uppercase;
+}
+.input-group input{
+  width:100%;padding:12px 16px;background:rgba(255,255,255,0.05);
+  border:1px solid rgba(212,165,74,0.3);border-radius:6px;
+  color:#eee;font-size:1rem;transition:all 0.3s;
+}
+.input-group input:focus{
+  outline:none;border-color:var(--gold);
+  box-shadow:0 0 15px rgba(212,165,74,0.2);
+}
+.btn-login{
+  width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),var(--dark-gold));
+  border:none;border-radius:6px;color:#1a1a2e;font-size:1.1rem;
+  font-weight:700;cursor:pointer;letter-spacing:1px;
+  text-transform:uppercase;transition:all 0.3s;margin-top:10px;
+}
+.btn-login:hover{transform:translateY(-2px);box-shadow:0 5px 20px rgba(212,165,74,0.4);}
+.login-error{color:var(--french-red);font-size:0.85rem;margin-top:10px;min-height:20px;}
+.login-hint{color:#666;font-size:0.8rem;margin-top:15px;}
+
+/* ===== GAME SCREEN ===== */
+#game-screen{display:none;min-height:100vh;background:#111827;}
+
+/* -- TOP BAR -- */
+.top-bar{
+  background:linear-gradient(135deg,#0f172a,#1e293b);
+  border-bottom:2px solid var(--gold);padding:10px 20px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+}
+.top-bar .game-title{
+  font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--gold);font-weight:700;
+}
+.war-status{display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+.month-display{
+  background:rgba(212,165,74,0.15);border:1px solid var(--gold);
+  border-radius:8px;padding:6px 18px;text-align:center;
+}
+.month-display .label{font-size:0.7rem;color:var(--gold);text-transform:uppercase;letter-spacing:1px;}
+.month-display .value{font-size:1.4rem;font-weight:700;color:var(--cream);}
+
+.power-display{display:flex;align-items:center;gap:10px;}
+.power-box{
+  border-radius:8px;padding:6px 14px;text-align:center;min-width:100px;
+}
+.power-box.france{background:rgba(0,35,149,0.3);border:1px solid var(--french-blue);}
+.power-box.germany{background:rgba(58,58,58,0.3);border:1px solid var(--german-gray);}
+.power-box .label{font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;}
+.power-box .value{font-size:1.3rem;font-weight:700;}
+.power-box.france .label{color:#5b8def;}
+.power-box.france .value{color:#7ba3ff;}
+.power-box.germany .label{color:#e06060;}
+.power-box.germany .value{color:#ff7070;}
+.vs-text{font-family:'Playfair Display',serif;color:var(--gold);font-size:1rem;font-weight:700;}
+
+.timer-bar{
+  width:100%;height:6px;background:rgba(255,255,255,0.1);
+  border-radius:3px;margin-top:4px;overflow:hidden;
+}
+.timer-bar .fill{
+  height:100%;background:linear-gradient(90deg,var(--green),var(--gold));
+  transition:width 0.3s linear;border-radius:3px;
+}
+
+/* -- MAIN AREA -- */
+.game-main{
+  display:flex;height:calc(100vh - 90px);overflow:hidden;
+}
+
+/* -- LEFT: SUPPLY DEPOT -- */
+.supply-depot{
+  width:220px;min-width:220px;background:#0f172a;border-right:2px solid #334155;
+  padding:15px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;
+}
+.depot-title{
+  font-family:'Playfair Display',serif;font-size:1rem;color:var(--gold);
+  text-align:center;border-bottom:1px solid #334155;padding-bottom:8px;
+  letter-spacing:1px;
+}
+.supply-card{
+  background:rgba(255,255,255,0.05);border:1px solid #334155;
+  border-radius:8px;padding:10px;
+}
+.supply-card-header{
+  display:flex;align-items:center;gap:8px;margin-bottom:6px;
+}
+.supply-card-header .icon{font-size:1.4rem;}
+.supply-card-header .name{
+  font-size:0.75rem;color:#aaa;text-transform:uppercase;letter-spacing:1px;flex:1;
+}
+.supply-nums{font-weight:700;font-size:1.1rem;color:var(--cream);}
+.supply-cap{font-size:0.75rem;color:#556;font-weight:400;margin-left:2px;}
+.supply-card.soldiers{border-color:rgba(0,35,149,0.4);}
+.supply-card.ammo{border-color:rgba(237,41,57,0.4);}
+.supply-card.food{border-color:rgba(39,174,96,0.4);}
+
+.supply-bar-track{
+  width:100%;height:8px;background:rgba(255,255,255,0.08);
+  border-radius:4px;overflow:hidden;margin-bottom:5px;
+}
+.supply-bar-fill{
+  height:100%;border-radius:4px;transition:width 0.4s ease;
+}
+.soldiers-fill{background:linear-gradient(90deg,#1a3a8a,#3b6ff0);}
+.ammo-fill{background:linear-gradient(90deg,#8a1a1a,#e04040);}
+.food-fill{background:linear-gradient(90deg,#1a6a30,#2ecc71);}
+.supply-bar-fill.full{animation:barPulse 1.5s ease infinite;}
+@keyframes barPulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.4);}}
+
+.supply-meta{
+  display:flex;justify-content:space-between;align-items:center;
+}
+.supply-regen{font-size:0.7rem;color:#6a8;}
+.supply-full-eta{font-size:0.65rem;color:#667;font-style:italic;}
+
+.income-info{
+  background:rgba(212,165,74,0.1);border:1px solid rgba(212,165,74,0.3);
+  border-radius:8px;padding:10px;font-size:0.75rem;color:var(--gold);
+  text-align:center;line-height:1.5;
+}
+
+/* -- INLINE SUPPLY BAR (visible in center, especially mobile) -- */
+.inline-supply-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:rgba(15,23,42,0.8);border:1px solid #2a3a4a;
+  border-radius:8px;padding:8px 12px;
+}
+.inline-supply-item{
+  display:flex;align-items:center;gap:5px;flex:1;min-width:120px;
+}
+.inline-icon{font-size:1.1rem;}
+.inline-bar-wrap{display:flex;align-items:center;gap:6px;flex:1;}
+.inline-bar-bg{
+  flex:1;height:10px;background:rgba(255,255,255,0.08);
+  border-radius:5px;overflow:hidden;position:relative;
+}
+.inline-bar-fill{
+  height:100%;border-radius:5px;transition:width 0.4s ease;min-width:2px;
+}
+.inline-text{
+  font-size:0.75rem;font-weight:600;color:var(--cream);
+  white-space:nowrap;min-width:45px;
+}
+.inline-cap{font-size:0.65rem;color:#556;font-weight:400;}
+.inline-regen{
+  font-size:0.6rem;color:#5a8;background:rgba(39,174,96,0.15);
+  padding:1px 5px;border-radius:3px;white-space:nowrap;
+}
+.inline-next-supply{
+  font-size:0.7rem;color:#8899aa;white-space:nowrap;
+  padding-left:8px;border-left:1px solid #334155;
+}
+.inline-next-supply strong{color:var(--gold);}
+
+/* -- CENTER: RAIL YARD -- */
+.rail-yard{
+  flex:1;background:#1a2332;padding:15px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:12px;
+}
+.rail-yard-title{
+  font-family:'Playfair Display',serif;font-size:1rem;color:var(--gold);
+  text-align:center;letter-spacing:1px;
+}
+
+.track{
+  background:#0d1520;border:1px solid #2a3a4a;border-radius:10px;
+  padding:12px;position:relative;min-height:130px;
+  transition:all 0.3s;
+}
+.track.empty{border-style:dashed;opacity:0.7;}
+.track.has-train{border-color:var(--gold);box-shadow:0 0 10px rgba(212,165,74,0.1);}
+.track.in-transit{border-color:#27ae60;opacity:0.6;}
+
+.track-header{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;
+}
+.track-label{
+  font-size:0.75rem;color:#607080;text-transform:uppercase;letter-spacing:2px;
+}
+.track-status{
+  font-size:0.7rem;padding:3px 10px;border-radius:10px;
+}
+.track-status.ready{background:rgba(39,174,96,0.2);color:#2ecc71;}
+.track-status.loading{background:rgba(212,165,74,0.2);color:var(--gold);}
+.track-status.transit{background:rgba(52,152,219,0.2);color:#3498db;}
+.track-status.returning{background:rgba(155,89,182,0.2);color:#9b59b6;}
+
+/* Train visual */
+.train-visual{
+  display:flex;align-items:center;gap:0;margin:8px 0;
+  overflow-x:auto;padding-bottom:4px;
+}
+.train-engine{
+  width:44px;height:38px;background:linear-gradient(135deg,#2c3e50,#34495e);
+  border:2px solid #5a6a7a;border-radius:4px 8px 8px 4px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;flex-shrink:0;position:relative;
+}
+.train-engine::after{
+  content:'';position:absolute;top:-6px;right:6px;width:10px;height:6px;
+  background:#5a6a7a;border-radius:2px 2px 0 0;
+}
+.train-car{
+  width:42px;height:34px;border:2px solid #444;border-radius:3px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.85rem;cursor:pointer;transition:all 0.2s;
+  flex-shrink:0;position:relative;
+}
+.train-car.soldiers-type{background:rgba(0,35,149,0.3);border-color:rgba(0,35,149,0.6);}
+.train-car.ammo-type{background:rgba(237,41,57,0.2);border-color:rgba(237,41,57,0.5);}
+.train-car.food-type{background:rgba(39,174,96,0.2);border-color:rgba(39,174,96,0.5);}
+.train-car.empty-car{background:rgba(255,255,255,0.03);border-color:#333;border-style:dashed;}
+.train-car.loaded{box-shadow:0 0 6px rgba(255,255,255,0.15);}
+.train-car:hover{transform:scale(1.08);z-index:2;}
+.car-label{
+  position:absolute;bottom:-14px;font-size:0.5rem;color:#607080;
+  white-space:nowrap;
+}
+
+.train-actions{
+  display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap;
+}
+.btn-send{
+  padding:6px 20px;background:linear-gradient(135deg,var(--green),#219a52);
+  border:none;border-radius:5px;color:white;font-size:0.8rem;
+  font-weight:600;cursor:pointer;transition:all 0.3s;
+  text-transform:uppercase;letter-spacing:1px;
+}
+.btn-send:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(39,174,96,0.4);}
+.btn-send:disabled{opacity:0.3;cursor:not-allowed;transform:none;box-shadow:none;}
+
+.btn-assign{
+  padding:5px 12px;border:1px solid #555;background:rgba(255,255,255,0.05);
+  border-radius:4px;color:#ccc;font-size:0.75rem;cursor:pointer;transition:all 0.2s;
+}
+.btn-assign:hover{border-color:var(--gold);color:var(--gold);}
+
+.select-train{
+  padding:5px 10px;background:#1a2332;border:1px solid #444;
+  border-radius:4px;color:#ccc;font-size:0.8rem;cursor:pointer;
+}
+
+.transit-info{
+  text-align:center;padding:15px;color:#607080;font-size:0.85rem;
+}
+.transit-info .eta{color:var(--gold);font-weight:600;font-size:1.1rem;}
+.transit-progress{
+  width:100%;height:4px;background:rgba(255,255,255,0.1);
+  border-radius:2px;margin-top:8px;overflow:hidden;
+}
+.transit-progress .fill{
+  height:100%;background:linear-gradient(90deg,#3498db,#2ecc71);
+  border-radius:2px;transition:width 0.5s;
+}
+
+.empty-track-msg{
+  text-align:center;padding:20px;color:#445;font-size:0.85rem;
+}
+
+/* -- RIGHT: INTEL -- */
+.intel-panel{
+  width:240px;min-width:240px;background:#0f172a;border-left:2px solid #334155;
+  padding:15px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;
+}
+.intel-title{
+  font-family:'Playfair Display',serif;font-size:1rem;color:var(--gold);
+  text-align:center;border-bottom:1px solid #334155;padding-bottom:8px;
+}
+.intel-section{
+  background:rgba(255,255,255,0.03);border:1px solid #2a3a4a;
+  border-radius:8px;padding:10px;
+}
+.intel-section h4{
+  font-size:0.75rem;color:var(--gold);text-transform:uppercase;
+  letter-spacing:1px;margin-bottom:6px;
+}
+.enemy-stat{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:3px 0;font-size:0.85rem;
+}
+.enemy-stat .label{color:#8899aa;}
+.enemy-stat .val{font-weight:600;}
+
+.battle-log{
+  flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;
+}
+.log-entry{
+  font-size:0.75rem;padding:4px 8px;border-radius:4px;
+  background:rgba(255,255,255,0.02);border-left:3px solid #334155;
+  color:#8899aa;line-height:1.4;
+}
+.log-entry.good{border-color:var(--green);color:#6fda8f;}
+.log-entry.bad{border-color:var(--french-red);color:#ff8080;}
+.log-entry.info{border-color:var(--gold);color:var(--gold);}
+.log-entry.battle{border-color:#9b59b6;color:#c39de0;}
+
+/* ===== RESULT SCREEN ===== */
+#result-screen{
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;position:relative;text-align:center;padding:40px 20px;
+}
+#result-screen.victory{background:linear-gradient(180deg,#0a1628,#0d2847,#0a1628);}
+#result-screen.defeat{background:linear-gradient(180deg,#1a0a0a,#2a0a0a,#1a0a0a);}
+.result-title{
+  font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:900;
+  margin-bottom:10px;letter-spacing:3px;
+}
+.victory .result-title{color:var(--gold);text-shadow:0 0 40px rgba(212,165,74,0.5);}
+.defeat .result-title{color:var(--french-red);text-shadow:0 0 40px rgba(237,41,57,0.5);}
+.result-subtitle{font-size:1.2rem;color:#aaa;margin-bottom:30px;font-style:italic;}
+.result-stats{
+  display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-bottom:30px;
+}
+.result-stat{
+  background:rgba(255,255,255,0.05);border:1px solid #334;
+  border-radius:8px;padding:15px 25px;min-width:120px;
+}
+.result-stat .label{font-size:0.75rem;color:#888;text-transform:uppercase;}
+.result-stat .val{font-size:1.8rem;font-weight:700;color:var(--cream);}
+.btn-restart{
+  padding:14px 40px;background:linear-gradient(135deg,var(--gold),var(--dark-gold));
+  border:none;border-radius:6px;color:#1a1a2e;font-size:1.1rem;
+  font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:1px;
+  transition:all 0.3s;
+}
+.btn-restart:hover{transform:translateY(-2px);box-shadow:0 5px 20px rgba(212,165,74,0.4);}
+
+/* ===== MODAL ===== */
+.modal-overlay{
+  display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.7);z-index:100;
+  align-items:center;justify-content:center;
+}
+.modal-overlay.active{display:flex;}
+.modal{
+  background:#1a2332;border:2px solid var(--gold);border-radius:12px;
+  padding:25px;max-width:400px;width:90%;
+}
+.modal h3{
+  font-family:'Playfair Display',serif;color:var(--gold);margin-bottom:15px;
+  text-align:center;
+}
+.modal-cargo-options{display:flex;flex-direction:column;gap:8px;}
+.cargo-option{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 15px;background:rgba(255,255,255,0.05);
+  border:1px solid #334155;border-radius:6px;cursor:pointer;
+  transition:all 0.2s;
+}
+.cargo-option:hover{border-color:var(--gold);background:rgba(212,165,74,0.1);}
+.cargo-option.selected{border-color:var(--gold);background:rgba(212,165,74,0.15);}
+.cargo-option .left{display:flex;align-items:center;gap:10px;}
+.cargo-option .icon{font-size:1.3rem;}
+.cargo-option .name{font-weight:600;}
+.cargo-option .avail{font-size:0.8rem;color:#888;}
+.cargo-qty{
+  display:flex;align-items:center;gap:6px;
+}
+.cargo-qty button{
+  width:28px;height:28px;border:1px solid #555;background:rgba(255,255,255,0.05);
+  border-radius:4px;color:#ccc;font-size:1rem;cursor:pointer;
+}
+.cargo-qty button:hover{border-color:var(--gold);color:var(--gold);}
+.cargo-qty span{width:30px;text-align:center;font-weight:600;font-size:1rem;}
+.modal-actions{display:flex;gap:10px;margin-top:15px;justify-content:center;}
+.btn-modal{
+  padding:8px 24px;border:none;border-radius:5px;cursor:pointer;
+  font-weight:600;font-size:0.85rem;transition:all 0.2s;
+}
+.btn-confirm{background:var(--gold);color:#1a1a2e;}
+.btn-cancel{background:#333;color:#ccc;}
+.btn-modal:hover{transform:translateY(-1px);}
+
+/* ===== NOTIFICATION ===== */
+.notification{
+  position:fixed;top:20px;right:20px;z-index:200;
+  padding:12px 20px;border-radius:8px;font-size:0.85rem;
+  animation:slideIn 0.3s ease,fadeOut 0.5s ease 2.5s forwards;
+  max-width:350px;
+}
+.notification.success{background:rgba(39,174,96,0.9);color:white;}
+.notification.warning{background:rgba(241,196,15,0.9);color:#333;}
+.notification.danger{background:rgba(192,57,43,0.9);color:white;}
+.notification.info{background:rgba(52,152,219,0.9);color:white;}
+
+@keyframes slideIn{from{transform:translateX(100%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes fadeOut{from{opacity:1;}to{opacity:0;}}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:#0f172a;}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:#475569;}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){
+  .supply-depot,.intel-panel{display:none;}
+  .game-main{flex-direction:column;}
+  .rail-yard{height:auto;overflow-y:auto;}
+}
+/* Tooltip */
+.tooltip{
+  position:absolute;background:#1e293b;border:1px solid var(--gold);
+  color:var(--cream);font-size:0.7rem;padding:4px 8px;border-radius:4px;
+  pointer-events:none;z-index:50;white-space:nowrap;
+}
+/* Battle animation */
+@keyframes battleFlash{
+  0%{background:rgba(255,0,0,0.1);}50%{background:rgba(255,0,0,0.05);}100%{background:transparent;}
+}
+.battle-flash{animation:battleFlash 1s ease;}
+/* Pulse */
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
+.pulsing{animation:pulse 1.5s ease infinite;}
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="login-screen">
+  <div class="login-container">
+    <div class="login-title">VIVA FRANCE</div>
+    <div class="login-subtitle">The Great War — Western Front, 1914</div>
+    <div class="login-year">⚜ 1914 – 1916 ⚜</div>
+    <div class="flag-bar"><div class="flag-blue"></div><div class="flag-white"></div><div class="flag-red"></div></div>
+    <div class="input-group">
+      <label>Commander ID (아이디)</label>
+      <input type="text" id="login-id" placeholder="아이디를 입력하세요" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label>Password (패스워드)</label>
+      <input type="password" id="login-pw" placeholder="패스워드를 입력하세요">
+    </div>
+    <button class="btn-login" id="btn-login">Enter the Battlefield</button>
+    <div class="login-error" id="login-error"></div>
+    <div class="login-hint">아이디와 패스워드를 자유롭게 입력하세요</div>
+  </div>
+</div>
+
+<!-- ==================== GAME SCREEN ==================== -->
+<div id="game-screen">
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="game-title">⚜ VIVA FRANCE</div>
+    <div class="war-status">
+      <div class="month-display">
+        <div class="label">전쟁 경과</div>
+        <div class="value"><span id="month-num">1</span>월</div>
+      </div>
+      <div class="power-display">
+        <div class="power-box france">
+          <div class="label">🇫🇷 프랑스 전투력</div>
+          <div class="value" id="france-power">0</div>
+        </div>
+        <div class="vs-text">VS</div>
+        <div class="power-box germany">
+          <div class="label">🇩🇪 독일 전투력</div>
+          <div class="value" id="germany-power">0</div>
+        </div>
+      </div>
+      <div style="flex-basis:100%;">
+        <div class="timer-bar"><div class="fill" id="timer-fill" style="width:100%;"></div></div>
+        <div style="text-align:center;font-size:0.7rem;color:#607080;margin-top:2px;">다음 독일군 도착까지 <span id="timer-text">60</span>초</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="game-main">
+    <!-- LEFT: SUPPLY DEPOT -->
+    <div class="supply-depot">
+      <div class="depot-title">🏭 파리 보급창</div>
+      <div class="supply-card soldiers">
+        <div class="supply-card-header">
+          <span class="icon">🪖</span>
+          <span class="name">병사</span>
+          <span class="supply-nums"><span id="supply-soldiers">30</span><span class="supply-cap">/ 80</span></span>
+        </div>
+        <div class="supply-bar-track"><div class="supply-bar-fill soldiers-fill" id="bar-soldiers" style="width:37.5%"></div></div>
+        <div class="supply-meta">
+          <span class="supply-regen">📈 +8 / 월</span>
+          <span class="supply-full-eta" id="eta-soldiers"></span>
+        </div>
+      </div>
+      <div class="supply-card ammo">
+        <div class="supply-card-header">
+          <span class="icon">💣</span>
+          <span class="name">포탄</span>
+          <span class="supply-nums"><span id="supply-ammo">20</span><span class="supply-cap">/ 60</span></span>
+        </div>
+        <div class="supply-bar-track"><div class="supply-bar-fill ammo-fill" id="bar-ammo" style="width:33.3%"></div></div>
+        <div class="supply-meta">
+          <span class="supply-regen">📈 +6 / 월</span>
+          <span class="supply-full-eta" id="eta-ammo"></span>
+        </div>
+      </div>
+      <div class="supply-card food">
+        <div class="supply-card-header">
+          <span class="icon">🍞</span>
+          <span class="name">식량</span>
+          <span class="supply-nums"><span id="supply-food">25</span><span class="supply-cap">/ 70</span></span>
+        </div>
+        <div class="supply-bar-track"><div class="supply-bar-fill food-fill" id="bar-food" style="width:35.7%"></div></div>
+        <div class="supply-meta">
+          <span class="supply-regen">📈 +7 / 월</span>
+          <span class="supply-full-eta" id="eta-food"></span>
+        </div>
+      </div>
+      <div class="income-info">
+        ⚠️ 저장고가 가득 차면<br>추가 보급이 유실됩니다!<br>
+        기차에 실어 전선으로 보내세요!
+      </div>
+    </div>
+
+    <!-- CENTER: RAIL YARD -->
+    <div class="rail-yard" id="rail-yard">
+      <!-- Inline supply bar (always visible, especially on mobile) -->
+      <div class="inline-supply-bar" id="inline-supply-bar">
+        <div class="inline-supply-item soldiers">
+          <span class="inline-icon">🪖</span>
+          <div class="inline-bar-wrap">
+            <div class="inline-bar-bg"><div class="inline-bar-fill soldiers-fill" id="inline-bar-soldiers"></div></div>
+            <span class="inline-text"><span id="inline-soldiers">30</span>/<span class="inline-cap">80</span></span>
+          </div>
+          <span class="inline-regen">+8</span>
+        </div>
+        <div class="inline-supply-item ammo">
+          <span class="inline-icon">💣</span>
+          <div class="inline-bar-wrap">
+            <div class="inline-bar-bg"><div class="inline-bar-fill ammo-fill" id="inline-bar-ammo"></div></div>
+            <span class="inline-text"><span id="inline-ammo">20</span>/<span class="inline-cap">60</span></span>
+          </div>
+          <span class="inline-regen">+6</span>
+        </div>
+        <div class="inline-supply-item food">
+          <span class="inline-icon">🍞</span>
+          <div class="inline-bar-wrap">
+            <div class="inline-bar-bg"><div class="inline-bar-fill food-fill" id="inline-bar-food"></div></div>
+            <span class="inline-text"><span id="inline-food">25</span>/<span class="inline-cap">70</span></span>
+          </div>
+          <span class="inline-regen">+7</span>
+        </div>
+        <div class="inline-next-supply">
+          다음 보급: <strong id="inline-next-supply-timer">60</strong>초
+        </div>
+      </div>
+      <div class="rail-yard-title">🚂 파리 기차역 — 4개 철로</div>
+      <!-- Tracks will be generated by JS -->
+    </div>
+
+    <!-- RIGHT: INTEL -->
+    <div class="intel-panel">
+      <div class="intel-title">📋 전황 정보</div>
+      <div class="intel-section">
+        <h4>🇩🇪 다음 독일군 정보</h4>
+        <div class="enemy-stat"><span class="label">🪖 병사</span><span class="val" id="next-enemy-soldiers">?</span></div>
+        <div class="enemy-stat"><span class="label">💣 포탄</span><span class="val" id="next-enemy-ammo">?</span></div>
+        <div class="enemy-stat"><span class="label">🍞 식량</span><span class="val" id="next-enemy-food">?</span></div>
+        <div class="enemy-stat" style="border-top:1px solid #2a3a4a;padding-top:6px;margin-top:4px;">
+          <span class="label">⚔️ 예상 전투력</span><span class="val" style="color:var(--french-red);" id="next-enemy-power">?</span>
+        </div>
+      </div>
+      <div class="intel-section">
+        <h4>📊 전선 누적 현황</h4>
+        <div class="enemy-stat"><span class="label">🇫🇷 총 보낸 병사</span><span class="val" id="total-fr-soldiers">0</span></div>
+        <div class="enemy-stat"><span class="label">🇫🇷 총 보낸 포탄</span><span class="val" id="total-fr-ammo">0</span></div>
+        <div class="enemy-stat"><span class="label">🇫🇷 총 보낸 식량</span><span class="val" id="total-fr-food">0</span></div>
+      </div>
+      <div class="intel-section" style="flex:1;display:flex;flex-direction:column;">
+        <h4>📜 전황 기록</h4>
+        <div class="battle-log" id="battle-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== RESULT SCREEN ==================== -->
+<div id="result-screen">
+  <div class="result-title" id="result-title"></div>
+  <div class="result-subtitle" id="result-subtitle"></div>
+  <div class="result-stats" id="result-stats"></div>
+  <button class="btn-restart" id="btn-restart">다시 시작하기</button>
+</div>
+
+<!-- ==================== CARGO MODAL ==================== -->
+<div class="modal-overlay" id="cargo-modal">
+  <div class="modal">
+    <h3 id="modal-title">물자 적재</h3>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn-modal btn-confirm" id="modal-confirm">적재 확인</button>
+      <button class="btn-modal btn-cancel" id="modal-cancel">취소</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+// VIVA FRANCE - WWI Supply Line Strategy Game
+// =====================================================
+
+// ===== GAME CONFIG =====
+const CONFIG = {
+  MONTHS_TO_WIN: 30,
+  MONTH_DURATION: 40,       // seconds per month (40 seconds)
+  TICK_INTERVAL: 100,       // ms per game tick
+  DEFEAT_RATIO: 1/5,        // france < germany * 1/5 => defeat
+
+  // Supply income per month
+  INCOME: { soldiers: 8, ammo: 6, food: 7 },
+
+  // Starting supplies
+  START_SUPPLY: { soldiers: 30, ammo: 20, food: 25 },
+
+  // Train types: [name, cars, roundTripMonths]
+  TRAINS: [
+    { name: '3칸 경량 화차',  cars: 3,  roundTrip: 20, emoji: '🚃' },
+    { name: '6칸 표준 화차',  cars: 6,  roundTrip: 35, emoji: '🚃' },
+    { name: '8칸 중형 화차',  cars: 8,  roundTrip: 45, emoji: '🚂' },
+    { name: '16칸 대형 화차', cars: 16, roundTrip: 70, emoji: '🚂' },
+  ],
+
+  // Car types distribution (random per train)
+  CAR_TYPES: ['soldiers', 'ammo', 'food'],
+
+  // Supply storage cap
+  SUPPLY_CAP: { soldiers: 80, ammo: 60, food: 70 },
+
+  // Enemy scaling
+  ENEMY_BASE: { soldiers: 6, ammo: 5, food: 5 },
+  ENEMY_GROWTH: { soldiers: 2, ammo: 1.5, food: 1.5 },
+};
+
+const CAR_INFO = {
+  soldiers: { icon: '🪖', name: '병사', color: 'soldiers-type' },
+  ammo:     { icon: '💣', name: '포탄', color: 'ammo-type' },
+  food:     { icon: '🍞', name: '식량', color: 'food-type' },
+};
+
+// ===== GAME STATE =====
+let state = {};
+
+function initState() {
+  state = {
+    month: 1,
+    monthTimer: CONFIG.MONTH_DURATION,
+    gameOver: false,
+    paused: false,
+
+    supply: { ...CONFIG.START_SUPPLY },
+
+    francePower: 0,
+    germanyPower: 0,
+
+    totalSent: { soldiers: 0, ammo: 0, food: 0 },
+
+    // 4 tracks
+    tracks: [null, null, null, null],
+    // track states: null = empty, or {train, cargo[], status, timer}
+
+    nextEnemy: null,
+    logs: [],
+  };
+  generateNextEnemy();
+}
+
+// ===== ENEMY GENERATION =====
+function generateNextEnemy() {
+  const m = state.month;
+  const e = {};
+  CONFIG.CAR_TYPES.forEach(t => {
+    const base = CONFIG.ENEMY_BASE[t];
+    const growth = CONFIG.ENEMY_GROWTH[t];
+    const val = base + growth * (m - 1) + Math.floor(Math.random() * (3 + m));
+    e[t] = Math.floor(val);
+  });
+  e.power = e.soldiers + e.ammo + e.food;
+  state.nextEnemy = e;
+}
+
+// ===== TRAIN GENERATION =====
+function generateTrain(type) {
+  const train = { ...type };
+  train.cargo = [];
+  for (let i = 0; i < type.cars; i++) {
+    const reqType = CONFIG.CAR_TYPES[Math.floor(Math.random() * 3)];
+    train.cargo.push({ requires: reqType, loaded: 0, maxLoad: 3 });
+  }
+  return train;
+}
+
+// ===== LOGGING =====
+function addLog(text, type = '') {
+  state.logs.unshift({ text, type, time: state.month });
+  if (state.logs.length > 50) state.logs.pop();
+  renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('battle-log');
+  el.innerHTML = state.logs.map(l =>
+    `<div class="log-entry ${l.type}">[${l.time}월] ${l.text}</div>`
+  ).join('');
+}
+
+// ===== NOTIFICATIONS =====
+function notify(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `notification ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ===== RENDER FUNCTIONS =====
+function renderSupply() {
+  const types = ['soldiers', 'ammo', 'food'];
+  types.forEach(t => {
+    const cur = state.supply[t];
+    const cap = CONFIG.SUPPLY_CAP[t];
+    const income = CONFIG.INCOME[t];
+    const pct = Math.min((cur / cap) * 100, 100);
+    const isFull = cur >= cap;
+
+    // Left panel
+    const amountEl = document.getElementById('supply-' + t);
+    const barEl = document.getElementById('bar-' + t);
+    const etaEl = document.getElementById('eta-' + t);
+    if (amountEl) amountEl.textContent = cur;
+    if (barEl) {
+      barEl.style.width = pct + '%';
+      barEl.classList.toggle('full', isFull);
+    }
+    if (etaEl) {
+      if (isFull) {
+        etaEl.textContent = '⚠️ 가득 참!';
+        etaEl.style.color = '#e74c3c';
+      } else {
+        const monthsToFull = Math.ceil((cap - cur) / income);
+        etaEl.textContent = `${monthsToFull}개월 후 만충`;
+        etaEl.style.color = '#667';
+      }
+    }
+
+    // Inline bar (center)
+    const inlineAmountEl = document.getElementById('inline-' + t);
+    const inlineBarEl = document.getElementById('inline-bar-' + t);
+    if (inlineAmountEl) inlineAmountEl.textContent = cur;
+    if (inlineBarEl) {
+      inlineBarEl.style.width = pct + '%';
+      inlineBarEl.classList.toggle('full', isFull);
+    }
+  });
+
+  // Next supply timer in inline bar
+  const timerEl = document.getElementById('inline-next-supply-timer');
+  if (timerEl) timerEl.textContent = Math.ceil(state.monthTimer);
+}
+
+function renderTopBar() {
+  document.getElementById('month-num').textContent = state.month;
+  document.getElementById('france-power').textContent = state.francePower;
+  document.getElementById('germany-power').textContent = state.germanyPower;
+
+  const pct = (state.monthTimer / CONFIG.MONTH_DURATION) * 100;
+  document.getElementById('timer-fill').style.width = pct + '%';
+  document.getElementById('timer-text').textContent = Math.ceil(state.monthTimer);
+
+  // Update inline supply timer
+  const inlineTimer = document.getElementById('inline-next-supply-timer');
+  if (inlineTimer) inlineTimer.textContent = Math.ceil(state.monthTimer);
+}
+
+function renderIntel() {
+  if (state.nextEnemy) {
+    document.getElementById('next-enemy-soldiers').textContent = state.nextEnemy.soldiers;
+    document.getElementById('next-enemy-ammo').textContent = state.nextEnemy.ammo;
+    document.getElementById('next-enemy-food').textContent = state.nextEnemy.food;
+    document.getElementById('next-enemy-power').textContent = state.nextEnemy.power;
+  }
+  document.getElementById('total-fr-soldiers').textContent = state.totalSent.soldiers;
+  document.getElementById('total-fr-ammo').textContent = state.totalSent.ammo;
+  document.getElementById('total-fr-food').textContent = state.totalSent.food;
+}
+
+function renderTracks() {
+  const yard = document.getElementById('rail-yard');
+  // Preserve inline supply bar, only rebuild tracks
+  const supplyBar = document.getElementById('inline-supply-bar');
+  const supplyBarHTML = supplyBar ? supplyBar.outerHTML : '';
+  yard.innerHTML = supplyBarHTML + '<div class="rail-yard-title">🚂 파리 기차역 — 4개 철로</div>';
+
+  for (let i = 0; i < 4; i++) {
+    const track = state.tracks[i];
+    const div = document.createElement('div');
+
+    if (!track) {
+      // Empty track
+      div.className = 'track empty';
+      div.innerHTML = `
+        <div class="track-header">
+          <span class="track-label">철로 ${i+1}</span>
+          <span class="track-status ready">비어있음</span>
+        </div>
+        <div class="empty-track-msg">
+          기차를 배치하세요
+          <div style="margin-top:8px;">
+            <select class="select-train" data-track="${i}">
+              <option value="">기차 선택...</option>
+              ${CONFIG.TRAINS.map((t,ti) =>
+                `<option value="${ti}">${t.emoji} ${t.name} (${t.cars}칸, 왕복 ${t.roundTrip}초)</option>`
+              ).join('')}
+            </select>
+          </div>
+        </div>
+      `;
+    } else if (track.status === 'loading') {
+      // Train at station, loading
+      div.className = 'track has-train';
+      const cargoHTML = track.train.cargo.map((c, ci) => {
+        const info = CAR_INFO[c.requires];
+        const isLoaded = c.loaded > 0;
+        return `<div class="train-car ${info.color} ${isLoaded ? 'loaded' : ''}"
+                     data-action="cargo" data-track="${i}" data-car="${ci}"
+                     title="${info.name} 칸 (${c.loaded}/${c.maxLoad})">
+          ${isLoaded ? info.icon : '◻'}
+          ${c.loaded > 0 ? `<span style="position:absolute;top:-2px;right:-2px;font-size:0.55rem;background:#000a;border-radius:50%;width:14px;height:14px;display:flex;align-items:center;justify-content:center;">${c.loaded}</span>` : ''}
+        </div>`;
+      }).join('');
+
+      const totalLoaded = track.train.cargo.reduce((s, c) => s + c.loaded, 0);
+      const totalCap = track.train.cargo.length * 3;
+
+      div.innerHTML = `
+        <div class="track-header">
+          <span class="track-label">철로 ${i+1} — ${track.train.name}</span>
+          <span class="track-status loading">적재 중 (${totalLoaded}/${totalCap})</span>
+        </div>
+        <div class="train-visual">
+          <div class="train-engine">${track.train.emoji}</div>
+          ${cargoHTML}
+        </div>
+        <div style="font-size:0.7rem;color:#607080;margin-bottom:4px;">💡 각 칸을 클릭하여 물자를 적재하세요. 칸마다 지정된 물자만 실을 수 있습니다.</div>
+        <div class="train-actions">
+          <button class="btn-send" data-action="send" data-track="${i}" ${totalLoaded === 0 ? 'disabled' : ''}>
+            🚂 출발! (${totalLoaded}개 적재)
+          </button>
+          <button class="btn-assign" data-action="unassign" data-track="${i}">기차 제거</button>
+          <button class="btn-assign" data-action="fillall" data-track="${i}">전체 적재</button>
+        </div>
+      `;
+    } else if (track.status === 'transit') {
+      div.className = 'track in-transit';
+      const pct = ((track.totalTime - track.timer) / track.totalTime) * 100;
+      div.innerHTML = `
+        <div class="track-header">
+          <span class="track-label">철로 ${i+1} — ${track.train.name}</span>
+          <span class="track-status transit">전선으로 이동 중</span>
+        </div>
+        <div class="transit-info">
+          🚂 → 전선으로 물자 수송 중...
+          <div class="eta">도착까지 ${Math.ceil(track.timer)}초</div>
+          <div class="transit-progress"><div class="fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    } else if (track.status === 'returning') {
+      div.className = 'track in-transit';
+      const pct = ((track.totalTime - track.timer) / track.totalTime) * 100;
+      div.innerHTML = `
+        <div class="track-header">
+          <span class="track-label">철로 ${i+1} — ${track.train.name}</span>
+          <span class="track-status returning">복귀 중</span>
+        </div>
+        <div class="transit-info">
+          🚃 ← 빈 기차 복귀 중...
+          <div class="eta">복귀까지 ${Math.ceil(track.timer)}초</div>
+          <div class="transit-progress"><div class="fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }
+    yard.appendChild(div);
+  }
+}
+
+// ===== LIGHTWEIGHT TRACK TIMER UPDATE (no DOM rebuild) =====
+function updateTrackTimers() {
+  const yard = document.getElementById('rail-yard');
+  // children: [0]=inline-supply-bar, [1]=title, [2..5]=tracks
+  for (let i = 0; i < 4; i++) {
+    const track = state.tracks[i];
+    if (!track) continue;
+    const trackDiv = yard.children[i + 2]; // offset by supply bar + title
+    if (!trackDiv) continue;
+
+    if (track.status === 'transit' || track.status === 'returning') {
+      const pct = ((track.totalTime - track.timer) / track.totalTime) * 100;
+      const etaEl = trackDiv.querySelector('.eta');
+      const fillEl = trackDiv.querySelector('.transit-progress .fill');
+      if (etaEl) etaEl.textContent = `${track.status === 'transit' ? '도착' : '복귀'}까지 ${Math.ceil(track.timer)}초`;
+      if (fillEl) fillEl.style.width = pct + '%';
+    }
+  }
+}
+
+// ===== TRAIN ASSIGNMENT =====
+function assignTrain(trackIdx, trainTypeIdx) {
+  if (trainTypeIdx === '' || trainTypeIdx === null) return;
+  const type = CONFIG.TRAINS[parseInt(trainTypeIdx)];
+  const train = generateTrain(type);
+  state.tracks[trackIdx] = {
+    train,
+    status: 'loading',
+    timer: 0,
+    totalTime: 0,
+  };
+  addLog(`철로 ${trackIdx+1}에 ${type.name} 배치`, 'info');
+  renderTracks();
+}
+
+function unassignTrain(trackIdx) {
+  // Return any loaded cargo
+  const track = state.tracks[trackIdx];
+  if (track && track.status === 'loading') {
+    track.train.cargo.forEach(c => {
+      if (c.loaded > 0) {
+        state.supply[c.requires] += c.loaded;
+      }
+    });
+    state.tracks[trackIdx] = null;
+    renderTracks();
+    renderSupply();
+  }
+}
+
+// ===== CARGO MODAL =====
+let currentCargoTrack = -1;
+let currentCargoCar = -1;
+
+function openCargoModal(trackIdx, carIdx) {
+  const track = state.tracks[trackIdx];
+  if (!track || track.status !== 'loading') return;
+
+  currentCargoTrack = trackIdx;
+  currentCargoCar = carIdx;
+
+  const car = track.train.cargo[carIdx];
+  const info = CAR_INFO[car.requires];
+  const available = state.supply[car.requires];
+  const canLoad = Math.min(car.maxLoad - car.loaded, available);
+
+  document.getElementById('modal-title').textContent = `${info.icon} ${info.name} 적재 — 칸 ${carIdx + 1}`;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="text-align:center;margin-bottom:15px;">
+      <div style="font-size:0.85rem;color:#aaa;">이 칸은 <strong style="color:var(--cream)">${info.name}</strong>만 적재할 수 있습니다</div>
+      <div style="font-size:0.8rem;color:#607080;margin-top:4px;">현재 적재: ${car.loaded} / ${car.maxLoad} | 보유: ${available}</div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:15px;">
+      <button class="cargo-qty-btn" onclick="modalAdjust(-1)" style="width:40px;height:40px;border:1px solid #555;background:rgba(255,255,255,0.05);border-radius:6px;color:#ccc;font-size:1.3rem;cursor:pointer;">−</button>
+      <span id="modal-qty" style="font-size:2rem;font-weight:700;color:var(--gold);min-width:50px;text-align:center;">${canLoad}</span>
+      <button class="cargo-qty-btn" onclick="modalAdjust(1)" style="width:40px;height:40px;border:1px solid #555;background:rgba(255,255,255,0.05);border-radius:6px;color:#ccc;font-size:1.3rem;cursor:pointer;">+</button>
+    </div>
+    <div style="text-align:center;margin-top:8px;font-size:0.75rem;color:#607080;">적재할 수량을 선택하세요 (최대 ${canLoad})</div>
+  `;
+
+  document.getElementById('cargo-modal').classList.add('active');
+}
+
+function modalAdjust(delta) {
+  const track = state.tracks[currentCargoTrack];
+  const car = track.train.cargo[currentCargoCar];
+  const available = state.supply[car.requires];
+  const canLoad = Math.min(car.maxLoad - car.loaded, available);
+
+  const qtyEl = document.getElementById('modal-qty');
+  let qty = parseInt(qtyEl.textContent) + delta;
+  qty = Math.max(0, Math.min(qty, canLoad));
+  qtyEl.textContent = qty;
+}
+
+document.getElementById('modal-confirm').addEventListener('click', () => {
+  const qty = parseInt(document.getElementById('modal-qty').textContent);
+  if (qty > 0 && currentCargoTrack >= 0) {
+    const track = state.tracks[currentCargoTrack];
+    const car = track.train.cargo[currentCargoCar];
+    car.loaded += qty;
+    state.supply[car.requires] -= qty;
+    renderSupply();
+    renderTracks();
+    notify(`${CAR_INFO[car.requires].name} ${qty}개 적재 완료`, 'success');
+  }
+  closeModal();
+});
+
+document.getElementById('modal-cancel').addEventListener('click', closeModal);
+document.getElementById('cargo-modal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('cargo-modal')) closeModal();
+});
+
+function closeModal() {
+  document.getElementById('cargo-modal').classList.remove('active');
+  currentCargoTrack = -1;
+  currentCargoCar = -1;
+}
+
+// ===== FILL ALL CARGO =====
+function fillAllCargo(trackIdx) {
+  const track = state.tracks[trackIdx];
+  if (!track || track.status !== 'loading') return;
+
+  let totalFilled = 0;
+  track.train.cargo.forEach(car => {
+    const available = state.supply[car.requires];
+    const canLoad = Math.min(car.maxLoad - car.loaded, available);
+    if (canLoad > 0) {
+      car.loaded += canLoad;
+      state.supply[car.requires] -= canLoad;
+      totalFilled += canLoad;
+    }
+  });
+
+  if (totalFilled > 0) {
+    notify(`${totalFilled}개 물자 일괄 적재 완료!`, 'success');
+  } else {
+    notify('적재할 수 있는 물자가 없습니다.', 'warning');
+  }
+  renderSupply();
+  renderTracks();
+}
+
+// ===== SEND TRAIN =====
+function sendTrain(trackIdx) {
+  const track = state.tracks[trackIdx];
+  if (!track || track.status !== 'loading') return;
+
+  const totalLoaded = track.train.cargo.reduce((s, c) => s + c.loaded, 0);
+  if (totalLoaded === 0) {
+    notify('물자를 적재하지 않으면 보낼 수 없습니다!', 'warning');
+    return;
+  }
+
+  // Transit time: half of round trip (in seconds)
+  const transitTime = track.train.roundTrip * 0.5;
+  track.status = 'transit';
+  track.timer = transitTime;
+  track.totalTime = transitTime;
+  track.transitCargo = {};
+  track.train.cargo.forEach(c => {
+    if (!track.transitCargo[c.requires]) track.transitCargo[c.requires] = 0;
+    track.transitCargo[c.requires] += c.loaded;
+  });
+
+  const details = Object.entries(track.transitCargo).map(([k,v]) =>
+    `${CAR_INFO[k].icon}${v}`
+  ).join(' ');
+  addLog(`${track.train.name} 출발! ${details}`, 'good');
+  notify(`🚂 ${track.train.name} 전선으로 출발!`, 'success');
+  renderTracks();
+}
+
+// ===== GAME TICK =====
+let lastTime = 0;
+let gameLoop = null;
+
+function gameTick(timestamp) {
+  if (state.gameOver || state.paused) {
+    gameLoop = requestAnimationFrame(gameTick);
+    return;
+  }
+
+  if (!lastTime) lastTime = timestamp;
+  const dt = (timestamp - lastTime) / 1000;
+  lastTime = timestamp;
+
+  if (dt > 1) {
+    gameLoop = requestAnimationFrame(gameTick);
+    return;
+  }
+
+  // Update month timer
+  state.monthTimer -= dt;
+  if (state.monthTimer <= 0) {
+    advanceMonth();
+    state.monthTimer = CONFIG.MONTH_DURATION;
+  }
+
+  // Update track timers
+  for (let i = 0; i < 4; i++) {
+    const track = state.tracks[i];
+    if (!track) continue;
+
+    if (track.status === 'transit') {
+      track.timer -= dt;
+      if (track.timer <= 0) {
+        deliverCargo(i);
+      }
+    } else if (track.status === 'returning') {
+      track.timer -= dt;
+      if (track.timer <= 0) {
+        trainReturned(i);
+      }
+    }
+  }
+
+  renderTopBar();
+  // Only update transit/returning track timers visually (no full re-render to avoid killing <select>)
+  if (Math.floor(timestamp / 500) !== Math.floor((timestamp - dt * 1000) / 500)) {
+    updateTrackTimers();
+  }
+
+  gameLoop = requestAnimationFrame(gameTick);
+}
+
+// ===== DELIVER CARGO =====
+function deliverCargo(trackIdx) {
+  const track = state.tracks[trackIdx];
+  const cargo = track.transitCargo || {};
+
+  let power = 0;
+  Object.entries(cargo).forEach(([type, amount]) => {
+    power += amount;
+    state.totalSent[type] += amount;
+  });
+
+  state.francePower += power;
+
+  const details = Object.entries(cargo).map(([k,v]) =>
+    `${CAR_INFO[k].icon}${v}`
+  ).join(' ');
+  addLog(`물자 전선 도착! ${details} (+${power} 전투력)`, 'good');
+  notify(`📦 전선에 물자 도착! +${power} 전투력`, 'success');
+
+  // Start return trip
+  const returnTime = track.train.roundTrip * 0.5;
+  track.status = 'returning';
+  track.timer = returnTime;
+  track.totalTime = returnTime;
+  track.transitCargo = null;
+
+  renderIntel();
+}
+
+// ===== TRAIN RETURNED =====
+function trainReturned(trackIdx) {
+  const track = state.tracks[trackIdx];
+  const trainType = CONFIG.TRAINS.find(t => t.name === track.train.name);
+  const newTrain = generateTrain(trainType);
+
+  state.tracks[trackIdx] = {
+    train: newTrain,
+    status: 'loading',
+    timer: 0,
+    totalTime: 0,
+  };
+
+  addLog(`${trainType.name} 역으로 복귀 (철로 ${trackIdx+1})`, 'info');
+  renderTracks();
+}
+
+// ===== ADVANCE MONTH =====
+function advanceMonth() {
+  // 1. Enemy arrives
+  const enemy = state.nextEnemy;
+  state.germanyPower += enemy.power;
+  addLog(`⚔️ 독일군 도착! 병사${enemy.soldiers} 포탄${enemy.ammo} 식량${enemy.food} (전투력 +${enemy.power})`, 'battle');
+
+  // 2. Check defeat
+  if (state.francePower < state.germanyPower * CONFIG.DEFEAT_RATIO) {
+    if (state.month >= 2) {
+      endGame(false);
+      return;
+    }
+  }
+
+  // 3. Check victory
+  if (state.month >= CONFIG.MONTHS_TO_WIN) {
+    endGame(true);
+    return;
+  }
+
+  // 4. Supply income (capped)
+  CONFIG.CAR_TYPES.forEach(t => {
+    state.supply[t] = Math.min(state.supply[t] + CONFIG.INCOME[t], CONFIG.SUPPLY_CAP[t]);
+  });
+  addLog(`보급 도착: 🪖+${CONFIG.INCOME.soldiers} 💣+${CONFIG.INCOME.ammo} 🍞+${CONFIG.INCOME.food}`, 'info');
+
+  // 5. Advance month
+  state.month++;
+  generateNextEnemy();
+
+  // 6. Power decay (attrition) - both sides lose some each month
+  const frDecay = Math.floor(state.francePower * 0.08);
+  const geDecay = Math.floor(state.germanyPower * 0.08);
+  state.francePower = Math.max(0, state.francePower - frDecay);
+  state.germanyPower = Math.max(0, state.germanyPower - geDecay);
+  if (frDecay > 0 || geDecay > 0) {
+    addLog(`소모전: 🇫🇷-${frDecay} 🇩🇪-${geDecay}`, 'info');
+  }
+
+  renderSupply();
+  renderIntel();
+  renderTopBar();
+
+  // Flash effect
+  document.querySelector('.game-main').classList.add('battle-flash');
+  setTimeout(() => document.querySelector('.game-main').classList.remove('battle-flash'), 1000);
+
+  // Warning if in danger
+  if (state.francePower < state.germanyPower * 0.3 && state.month > 2) {
+    notify('⚠️ 전선이 위험합니다! 물자를 보내세요!', 'danger');
+  }
+}
+
+// ===== END GAME =====
+function endGame(victory) {
+  state.gameOver = true;
+
+  document.getElementById('game-screen').style.display = 'none';
+  const rs = document.getElementById('result-screen');
+  rs.style.display = 'flex';
+  rs.className = victory ? 'victory' : 'defeat';
+
+  document.getElementById('result-title').textContent = victory
+    ? '🏆 VICTORY! 승리!' : '💀 DEFEAT... 패배...';
+  document.getElementById('result-subtitle').textContent = victory
+    ? `${state.month}개월간의 혈전 끝에 프랑스가 승리하였습니다!`
+    : `${state.month}월, 전선이 붕괴되어 독일이 전쟁에 승리하였습니다.`;
+
+  document.getElementById('result-stats').innerHTML = `
+    <div class="result-stat"><div class="label">경과 개월</div><div class="val">${state.month}</div></div>
+    <div class="result-stat"><div class="label">🇫🇷 최종 전투력</div><div class="val">${state.francePower}</div></div>
+    <div class="result-stat"><div class="label">🇩🇪 최종 전투력</div><div class="val">${state.germanyPower}</div></div>
+    <div class="result-stat"><div class="label">보낸 병사</div><div class="val">${state.totalSent.soldiers}</div></div>
+    <div class="result-stat"><div class="label">보낸 포탄</div><div class="val">${state.totalSent.ammo}</div></div>
+    <div class="result-stat"><div class="label">보낸 식량</div><div class="val">${state.totalSent.food}</div></div>
+  `;
+}
+
+// ===== LOGIN =====
+document.getElementById('btn-login').addEventListener('click', doLogin);
+document.getElementById('login-pw').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') doLogin();
+});
+document.getElementById('login-id').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('login-pw').focus();
+});
+
+function doLogin() {
+  const id = document.getElementById('login-id').value.trim();
+  const pw = document.getElementById('login-pw').value.trim();
+
+  if (!id || !pw) {
+    document.getElementById('login-error').textContent = '아이디와 패스워드를 모두 입력하세요.';
+    return;
+  }
+
+  document.getElementById('login-error').textContent = '';
+  startGame(id);
+}
+
+// ===== START GAME =====
+function startGame(playerName) {
+  initState();
+
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+
+  renderSupply();
+  renderIntel();
+  renderTopBar();
+  renderTracks();
+
+  addLog(`Commander ${playerName} reporting. Viva la France!`, 'info');
+  addLog('파리에서 전선으로 물자를 보내세요!', 'info');
+  notify(`환영합니다, ${playerName} 사령관!`, 'info');
+
+  lastTime = 0;
+  if (gameLoop) cancelAnimationFrame(gameLoop);
+  gameLoop = requestAnimationFrame(gameTick);
+}
+
+// ===== RESTART =====
+document.getElementById('btn-restart').addEventListener('click', () => {
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-id').value = '';
+  document.getElementById('login-pw').value = '';
+  if (gameLoop) cancelAnimationFrame(gameLoop);
+});
+
+// ===== EVENT DELEGATION FOR RAIL YARD =====
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest('.select-train');
+  if (sel) {
+    e.preventDefault();
+    e.stopPropagation();
+    const trackIdx = parseInt(sel.dataset.track);
+    const val = sel.value;
+    if (val !== '') {
+      assignTrain(trackIdx, val);
+    }
+  }
+});
+
+document.addEventListener('click', (e) => {
+  // Train car click (cargo modal)
+  const car = e.target.closest('[data-action="cargo"]');
+  if (car) {
+    e.preventDefault();
+    openCargoModal(parseInt(car.dataset.track), parseInt(car.dataset.car));
+    return;
+  }
+  // Send train
+  const sendBtn = e.target.closest('[data-action="send"]');
+  if (sendBtn && !sendBtn.disabled) {
+    e.preventDefault();
+    sendTrain(parseInt(sendBtn.dataset.track));
+    return;
+  }
+  // Unassign train
+  const unassignBtn = e.target.closest('[data-action="unassign"]');
+  if (unassignBtn) {
+    e.preventDefault();
+    unassignTrain(parseInt(unassignBtn.dataset.track));
+    return;
+  }
+  // Fill all
+  const fillBtn = e.target.closest('[data-action="fillall"]');
+  if (fillBtn) {
+    e.preventDefault();
+    fillAllCargo(parseInt(fillBtn.dataset.track));
+    return;
+  }
+});
+
+// ===== KEYBOARD SHORTCUTS =====
+document.addEventListener('keydown', (e) => {
+  if (state.gameOver) return;
+  // P to pause
+  if (e.key === 'p' || e.key === 'P') {
+    state.paused = !state.paused;
+    notify(state.paused ? '⏸ 일시정지' : '▶ 재개', 'info');
+  }
+  // 1-4 to fill & send quickly
+  if (e.key >= '1' && e.key <= '4') {
+    const idx = parseInt(e.key) - 1;
+    const track = state.tracks[idx];
+    if (track && track.status === 'loading') {
+      fillAllCargo(idx);
+      sendTrain(idx);
+    }
+  }
+});
+
+</script>
+</body>
+</html>
